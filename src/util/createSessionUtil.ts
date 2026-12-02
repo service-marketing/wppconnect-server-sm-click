@@ -23,9 +23,9 @@ import { WhatsAppServer } from '../types/WhatsAppServer';
 import chatWootClient from './chatWootClient';
 import {
   autoDownload,
+  callSocket,
   callWebHook,
   startHelper,
-  callSocket,
 } from './functions';
 import { tryBeginSessionStart } from './sessionMaintenance';
 import { clientsArray, eventEmitter } from './sessionUtil';

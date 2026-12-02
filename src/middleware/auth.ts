@@ -16,11 +16,10 @@
 import bcrypt from 'bcrypt';
 import crypto from 'crypto';
 import { NextFunction, Request, Response } from 'express';
-
 import { Socket } from 'socket.io';
+
 import { logger } from '..';
 import config from '../config';
-
 import { clientsArray } from '../util/sessionUtil';
 
 function formatSession(session: string) {

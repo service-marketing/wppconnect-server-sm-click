@@ -113,6 +113,8 @@ test('the package entrypoint only references reviewed modules', () => {
       './manager/socket',
       './manager/static',
       './mapper/index',
+      // SM Click: socket token auth (verifyTokenSocket)
+      './middleware/auth',
       './routes',
       './security/runtime',
       './types/ServerOptions',

@@ -25,13 +25,14 @@ import mergeDeep from 'merge-deep';
 import process from 'process';
 import { Server as Socket } from 'socket.io';
 import { Logger } from 'winston';
-import { verifyTokenSocket } from './middleware/auth';
+
 import { version } from '../package.json';
 import config from './config';
 import { managerRoutes } from './manager/routes';
 import { installManagerSocket } from './manager/socket';
 import { installManagerStatic } from './manager/static';
 import { convert } from './mapper/index';
+import { verifyTokenSocket } from './middleware/auth';
 import routes from './routes';
 import { ServerOptions } from './types/ServerOptions';
 import {
