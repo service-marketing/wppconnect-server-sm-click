@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+import './security/runtime';
+
 import { defaultLogger } from '@wppconnect-team/wppconnect';
 import cors from 'cors';
 import express, { Express, NextFunction, Router } from 'express';
@@ -23,10 +25,14 @@ import mergeDeep from 'merge-deep';
 import process from 'process';
 import { Server as Socket } from 'socket.io';
 import { Logger } from 'winston';
-import { verifyTokenSocket } from './middleware/auth';
+
 import { version } from '../package.json';
 import config from './config';
+import { managerRoutes } from './manager/routes';
+import { installManagerSocket } from './manager/socket';
+import { installManagerStatic } from './manager/static';
 import { convert } from './mapper/index';
+import { verifyTokenSocket } from './middleware/auth';
 import routes from './routes';
 import { ServerOptions } from './types/ServerOptions';
 import {
@@ -35,8 +41,6 @@ import {
   startAllSessions,
 } from './util/functions';
 import { createLogger } from './util/logger';
-
-//require('dotenv').config();
 
 export const logger = createLogger(config.log);
 
@@ -62,7 +66,6 @@ export function initServer(serverOptions: Partial<ServerOptions>): {
   app.use(cors());
   app.use(express.json({ limit: '50mb' }));
   app.use(express.urlencoded({ limit: '50mb', extended: true }));
-  app.use('/files', express.static('WhatsAppImages'));
   app.use(boolParser());
 
   if (config?.aws_s3?.access_key_id && config?.aws_s3?.secret_key) {
@@ -80,16 +83,28 @@ export function initServer(serverOptions: Partial<ServerOptions>): {
 
     res.send = async function (data: any) {
       const content = req.headers['content-type'];
-      if (content == 'application/json') {
-        data = JSON.parse(data);
-        if (!data.session) data.session = req.client ? req.client.session : '';
-        if (data.mapper && req.serverOptions.mapper.enable) {
-          data.response = await convert(
-            req.serverOptions.mapper.prefix,
-            data.response,
-            data.mapper
-          );
-          delete data.mapper;
+      // Express also sends empty, plain-text and primitive JSON responses.
+      // Enrich only parsed JSON containers, preserving the original body in
+      // every other case (including numeric strings).
+      if (content === 'application/json' && typeof data === 'string') {
+        let json: any;
+        try {
+          json = JSON.parse(data);
+        } catch {
+          // A string response does not have to contain JSON.
+        }
+        if (json !== null && typeof json === 'object') {
+          if (!json.session)
+            json.session = req.client ? req.client.session : '';
+          if (json.mapper && req.serverOptions.mapper.enable) {
+            json.response = await convert(
+              req.serverOptions.mapper.prefix,
+              json.response,
+              json.mapper
+            );
+            delete json.mapper;
+          }
+          data = json;
         }
       }
       res.send = oldSend;
@@ -98,6 +113,8 @@ export function initServer(serverOptions: Partial<ServerOptions>): {
     next();
   });
 
+  app.use('/api/manager', managerRoutes);
+  installManagerStatic(app);
   app.use(routes);
 
   createFolders();
@@ -108,7 +125,8 @@ export function initServer(serverOptions: Partial<ServerOptions>): {
     },
   });
 
-  io.use(verifyTokenSocket);
+  io.use(verifyTokenSocket(logger));
+  installManagerSocket(io, serverOptions.secretKey!);
   io.on('connection', (sock) => {
     logger.info(`ID: ${sock.id} entrou`);
 
