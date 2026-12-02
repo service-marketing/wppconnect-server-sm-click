@@ -67,9 +67,10 @@ it('keeps deployment environment values ahead of the .env file', async () => {
 
 it('starts with legacy defaults when no .env exists', async () => {
   const { default: config } = await import('./config');
-  expect(config.secretKey).toBe('THISISMYSECURETOKEN');
+  // Padrões do fork SM Click
+  expect(config.secretKey).toBe('SM-API-SECRET-KEY');
   expect(config.port).toBe('21465');
-  expect(config.maxListeners).toBe(15);
+  expect(config.maxListeners).toBe(16);
 });
 
 it('loads Chatwoot destinations only from operator configuration', async () => {

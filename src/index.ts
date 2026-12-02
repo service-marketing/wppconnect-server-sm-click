@@ -125,7 +125,7 @@ export function initServer(serverOptions: Partial<ServerOptions>): {
     },
   });
 
-  io.use(verifyTokenSocket);
+  io.use(verifyTokenSocket(logger));
   installManagerSocket(io, serverOptions.secretKey!);
   io.on('connection', (sock) => {
     logger.info(`ID: ${sock.id} entrou`);
